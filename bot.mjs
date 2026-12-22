@@ -93,7 +93,7 @@ async function rebalance(grossScale = 1) {
   const bases = new Set([...Object.keys(weights), ...Object.keys(held)]);
   const orders = [];
   for (const base of bases) {
-    const price = closes[base]?.at(-1);
+    const price = closes[base]?.at(-1) || (held[base]?.qty ? held[base].value / Math.abs(held[base].qty) : null);
     if (!price) continue;
     const targetUsd = (weights[base] || 0) * grossScale * equity;
     const heldUsd = held[base]?.value || 0;
@@ -109,7 +109,7 @@ async function rebalance(grossScale = 1) {
   const slices = [];
   for (const o of orders) {
     let remainingUsd = Math.abs(o.deltaUsd);
-    const price = closes[o.base].at(-1);
+    const price = closes[o.base]?.at(-1) || (held[o.base]?.qty ? held[o.base].value / Math.abs(held[o.base].qty) : 0);
     while (remainingUsd > 0) {
       const chunkUsd = Math.min(remainingUsd, 1500);
       slices.push({ base: o.base, side: o.side, qty: fmtQty(chunkUsd / price), chunkUsd: Math.round(chunkUsd) });
