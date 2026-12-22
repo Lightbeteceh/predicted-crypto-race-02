@@ -70,7 +70,7 @@ async function placeOrder({ symbol, side, qty }) {
 }
 
 const fmtQty = (q) => {
-  const s = q.toFixed(8).replace(/\.?0+$/, '');
+  const s = q.toFixed(5).replace(/\.?0+$/, ''); // venue qty_increment is 1e-5 on some symbols, 1e-8 on others
   return s === '' ? '0' : s;
 };
 
