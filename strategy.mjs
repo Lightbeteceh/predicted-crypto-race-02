@@ -22,16 +22,18 @@
  */
 
 export const UNIVERSE = [
-  'AAVE', 'ADA', 'ALGO', 'AVAX', 'BTC', 'DOGE', 'ETH', 'HYPE', 'LINK',
-  'LTC', 'NEAR', 'PEPE', 'SOL', 'SUI', 'UNI', 'XLM', 'XRP', 'ZEC',
-]; // venue-listed crypto with a live Binance US USD pair (TRX excluded: stale feed)
+  'BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'ADA', 'HYPE', 'SUI', 'ZEC',
+]; // liquidity-filtered: venue volume caps rejected repeated $2k slices
+   // in illiquid alts (LTC/PEPE/XLM/NEAR) live on 2026-12-22, so the
+   // universe is only names with real traded volume, tier-weighted.
+export const LIQUIDITY_TIER = { BTC: 3, ETH: 3, SOL: 2, XRP: 2, DOGE: 1, ADA: 1, HYPE: 1, SUI: 1, ZEC: 1 };
 
 export const CONFIG = {
   lookbackHours: 12,
   momentumNames: 3,
   reversionNames: 3,
   grossExposure: 1.5, // fraction of equity; venue buying power is 2x
-  rebalanceHours: 4,
+  rebalanceHours: 0.5, // top-up cadence: fills are volume-capped, deployment is gradual
   minTradeUsd: 400, // ignore dust rebalances (fees/spread)
   // Risk brake, checked every few minutes by the runner:
   drawdownCut: -0.04, // equity vs start: cut gross to deriskGross
@@ -66,12 +68,14 @@ export function targetWeights(closesByBase, config = CONFIG) {
   if (scored.length < config.momentumNames + config.reversionNames) return {};
   const weights = {};
   const sleeve = config.grossExposure / 2;
-  for (const [base] of scored.slice(0, config.momentumNames)) {
-    weights[base] = (weights[base] || 0) + sleeve / config.momentumNames;
-  }
-  for (const [base] of scored.slice(-config.reversionNames)) {
-    weights[base] = (weights[base] || 0) + sleeve / config.reversionNames;
-  }
+  const addSleeve = (picks) => {
+    const tierSum = picks.reduce((sum, [base]) => sum + (LIQUIDITY_TIER[base] || 1), 0);
+    for (const [base] of picks) {
+      weights[base] = (weights[base] || 0) + sleeve * (LIQUIDITY_TIER[base] || 1) / tierSum;
+    }
+  };
+  addSleeve(scored.slice(0, config.momentumNames));
+  addSleeve(scored.slice(-config.reversionNames));
   return weights;
 }
 
