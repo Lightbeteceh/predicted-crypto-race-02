@@ -102,13 +102,37 @@ async function rebalance(grossScale = 1) {
     orders.push({ base, side: delta > 0 ? 'buy' : 'sell', qty: fmtQty(Math.abs(delta) / price), deltaUsd: Math.round(delta) });
   }
   orders.sort((a, b) => (a.side === b.side ? 0 : a.side === 'sell' ? -1 : 1));
+  // Venue caps: ~$10k size_cap per order and a per-window volume
+  // participation cap (observed live: $25k orders rejected, $10k BTC
+  // filled, an immediate second $10k mostly cancelled). Slice every
+  // delta into <=$8,500 chunks, round-robin across symbols, spaced.
+  const slices = [];
   for (const o of orders) {
-    // Never sell more than held (long-only book).
-    let qty = o.qty;
-    if (o.side === 'sell') qty = fmtQty(Math.min(Number(qty), Math.abs(held[o.base]?.qty || 0)));
+    let remainingUsd = Math.abs(o.deltaUsd);
+    const price = closes[o.base].at(-1);
+    while (remainingUsd > 0) {
+      const chunkUsd = Math.min(remainingUsd, 8500);
+      slices.push({ base: o.base, side: o.side, qty: fmtQty(chunkUsd / price), chunkUsd: Math.round(chunkUsd) });
+      remainingUsd -= chunkUsd;
+    }
+  }
+  const byBase = {};
+  for (const sl of slices) (byBase[sl.base] ||= []).push(sl);
+  const queue = [];
+  let more = true;
+  while (more) { more = false; for (const b of Object.keys(byBase)) { if (byBase[b].length) { queue.push(byBase[b].shift()); more = true; } } }
+  const soldQty = {};
+  for (const sl of queue) {
+    let qty = sl.qty;
+    if (sl.side === 'sell') {
+      const heldQty = Math.abs(held[sl.base]?.qty || 0) - (soldQty[sl.base] || 0);
+      qty = fmtQty(Math.min(Number(qty), heldQty));
+      soldQty[sl.base] = (soldQty[sl.base] || 0) + Number(qty);
+    }
     if (Number(qty) <= 0) continue;
-    try { await placeOrder({ symbol: `${o.base}-USD`, side: o.side, qty }); }
-    catch (e) { log({ event: 'order_error', base: o.base, side: o.side, error: e.message }); }
+    try { await placeOrder({ symbol: `${sl.base}-USD`, side: sl.side, qty }); }
+    catch (e) { log({ event: 'order_error', base: sl.base, side: sl.side, error: e.message }); }
+    await new Promise(r => setTimeout(r, 12000));
   }
   state.lastRebalance = Date.now(); save();
 }
