@@ -111,7 +111,7 @@ async function rebalance(grossScale = 1) {
     let remainingUsd = Math.abs(o.deltaUsd);
     const price = closes[o.base].at(-1);
     while (remainingUsd > 0) {
-      const chunkUsd = Math.min(remainingUsd, 8500);
+      const chunkUsd = Math.min(remainingUsd, 2000);
       slices.push({ base: o.base, side: o.side, qty: fmtQty(chunkUsd / price), chunkUsd: Math.round(chunkUsd) });
       remainingUsd -= chunkUsd;
     }
@@ -132,7 +132,7 @@ async function rebalance(grossScale = 1) {
     if (Number(qty) <= 0) continue;
     try { await placeOrder({ symbol: `${sl.base}-USD`, side: sl.side, qty }); }
     catch (e) { log({ event: 'order_error', base: sl.base, side: sl.side, error: e.message }); }
-    await new Promise(r => setTimeout(r, 12000));
+    await new Promise(r => setTimeout(r, 15000));
   }
   state.lastRebalance = Date.now(); save();
 }
@@ -140,11 +140,18 @@ async function rebalance(grossScale = 1) {
 async function flatten(reason) {
   const positions = await venue('/v1/positions');
   for (const p of positions.items || positions.positions || []) {
-    const qty = Number(p.qty);
-    if (!qty) continue;
-    try {
-      await placeOrder({ symbol: p.symbol, side: qty > 0 ? 'sell' : 'buy', qty: fmtQty(Math.abs(qty)) });
-    } catch (e) { log({ event: 'flatten_error', symbol: p.symbol, error: e.message }); }
+    let remaining = Math.abs(Number(p.qty));
+    if (!remaining) continue;
+    const price = Number(p.mark_price || p.avg_cost || 0);
+    const chunkQty = price > 0 ? 2000 / price : remaining;
+    while (remaining > 1e-9) {
+      const qty = Math.min(remaining, chunkQty);
+      try {
+        await placeOrder({ symbol: p.symbol, side: Number(p.qty) > 0 ? 'sell' : 'buy', qty: fmtQty(qty) });
+      } catch (e) { log({ event: 'flatten_error', symbol: p.symbol, error: e.message }); }
+      remaining -= qty;
+      await new Promise(r => setTimeout(r, 15000));
+    }
   }
   state.flattened = true; save();
   log({ event: 'flattened', reason });
