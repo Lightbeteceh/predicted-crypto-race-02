@@ -10,7 +10,7 @@
  * is read from the credential file and never printed or committed.
  * Paper trading only: no real money moves on predicted.gg.
  */
-import { readFileSync, writeFileSync, appendFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, appendFileSync, existsSync, renameSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { UNIVERSE, CONFIG, targetWeights, riskDecision } from './strategy.mjs';
@@ -27,7 +27,11 @@ const logPath = join(homedir(), '.predicted', `${SLUG}.log`);
 const state = existsSync(statePath)
   ? JSON.parse(readFileSync(statePath, 'utf8'))
   : { n: 0, startEquity: null, peakEquity: null, lastRebalance: 0, flattened: false, derisked: false };
-const save = () => writeFileSync(statePath, JSON.stringify(state, null, 2), { mode: 0o600 });
+const save = () => {
+  // Atomic: a kill mid-write must not corrupt the counter/plan state.
+  writeFileSync(statePath + '.tmp', JSON.stringify(state, null, 2), { mode: 0o600 });
+  renameSync(statePath + '.tmp', statePath);
+};
 const log = (obj) => {
   const line = JSON.stringify({ ts: new Date().toISOString(), ...obj });
   appendFileSync(logPath, line + '\n');
@@ -140,6 +144,10 @@ async function rebalance(grossScale = 1) {
   const queue = [];
   let more = true;
   while (more) { more = false; for (const b of Object.keys(byBase)) { if (byBase[b].length) { queue.push(byBase[b].shift()); more = true; } } }
+  // Persist the rebalance timestamp BEFORE the order queue runs:
+  // the process dies often enough (VM restarts) that saving only at
+  // the end made every restart rebalance from scratch and churn fees.
+  state.lastRebalance = Date.now(); save();
   const soldQty = {};
   for (const sl of queue) {
     let qty = sl.qty;
