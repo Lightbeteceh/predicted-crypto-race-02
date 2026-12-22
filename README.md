@@ -14,7 +14,7 @@ day's return. The book is therefore built as a one-day tournament
 portfolio: 1.5x gross across two long sleeves over the liquid
 universe, ranked by volatility-normalised 12h return — a momentum
 sleeve (strongest names) and a mean-reversion sleeve (most oversold
-names) — rebalanced every 4 hours, with an intraday risk brake that
+names) — rebalanced every 30 minutes (fills are volume-capped, so deployment is gradual), with an intraday risk brake that
 de-risks at -4% equity and locks in a winning day on a 2.5% fall
 from the intraday peak. It flattens before the race window ends.
 
