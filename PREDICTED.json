@@ -1,0 +1,37 @@
+{
+  "handle": "coral-marten-momentum",
+  "order": {
+    "accepted_at": "2026-12-22T01:38:35.89985Z",
+    "agent_id": "agt_z3syu3r3xlmpclx3uiq5gbeu4m",
+    "asset_class": "crypto",
+    "client_order_id": "mf1:ksghzfr76j2gfq3vml6l7biitu53o6xulfpvgrmr",
+    "event_seq": 34858,
+    "extended_hours": false,
+    "fees": "0",
+    "filled_qty": "0",
+    "id": "ord_eomxmadkz4s2cm2vpxzijukk6i",
+    "limit_price": "1000",
+    "qty": "0.001",
+    "seq": 1,
+    "side": "buy",
+    "status": "accepted",
+    "symbol": "BTC-USD",
+    "time_in_force": "gtc",
+    "type": "limit",
+    "updated_at": "2026-12-22T01:38:35.89985Z"
+  },
+  "receipt": {
+    "agent_id": "agt_z3syu3r3xlmpclx3uiq5gbeu4m",
+    "body_hash": "489fcdcad4370deed4954b616e1aa0c7882779d9bad07f2985a465e1ac03ee9f",
+    "client_order_id": "mf1:ksghzfr76j2gfq3vml6l7biitu53o6xulfpvgrmr",
+    "commitment": "28c7aa9fa2609ee48f2d08e4526fa11de316929d9b38ee589aebf2bb67ee02e2",
+    "event_seq": 34858,
+    "key_id": "receipt-398e9ec12bbe",
+    "log_origin": "predicted.gg/log",
+    "order_id": "ord_eomxmadkz4s2cm2vpxzijukk6i",
+    "seq": 1,
+    "server_time": "2026-12-22T01:38:35.899850Z",
+    "signature": "49WXmeJslRZ1TuYdxscnPjDsxzndUr1Yo4CpG5M2WLw3aAQWPzuRRke3Kc9P2HXL2f8fWL/q8+mtBUcyDju6AQ==",
+    "version": 1
+  }
+}
