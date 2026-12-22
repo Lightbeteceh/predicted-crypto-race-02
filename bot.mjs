@@ -86,7 +86,13 @@ async function rebalance(grossScale = 1) {
   for (const base of UNIVERSE) {
     try { closes[base] = await hourlyCloses(base); } catch (e) { log({ event: 'data_error', base, error: e.message }); }
   }
-  const weights = targetWeights(closes);
+  // Hysteresis: refresh the plan every 4h, top up toward the stored
+  // plan every 30min. Re-ranking on every top-up churns the book.
+  if (!state.planWeights || Date.now() - (state.planAt || 0) >= 4 * 3600e3) {
+    state.planWeights = targetWeights(closes);
+    state.planAt = Date.now(); save();
+  }
+  const weights = state.planWeights;
   log({ event: 'rebalance_plan', equity, grossScale, weights, held: Object.fromEntries(Object.entries(held).map(([k, v]) => [k, Math.round(v.value)])) });
   if (!Object.keys(weights).length) return;
   // Sells first (free buying power), then buys. Long only.
