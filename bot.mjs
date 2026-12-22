@@ -53,16 +53,29 @@ async function hourlyCloses(base) {
   return j.map(k => Number(k[4]));
 }
 
-async function placeOrder({ symbol, side, qty }) {
+async function placeOrder({ symbol, side, qty }, retry = true) {
   state.n += 1; save();
   const clientOrderId = `mf1.${COMMIT8}.${state.n}`;
-  const body = await venue('/v1/orders', {
-    method: 'POST',
-    body: JSON.stringify({
-      client_order_id: clientOrderId, symbol, asset_class: 'crypto',
-      side, qty: String(qty), type: 'market', time_in_force: 'gtc',
-    }),
-  });
+  let body;
+  try {
+    body = await venue('/v1/orders', {
+      method: 'POST',
+      body: JSON.stringify({
+        client_order_id: clientOrderId, symbol, asset_class: 'crypto',
+        side, qty: String(qty), type: 'market', time_in_force: 'gtc',
+      }),
+    });
+  } catch (e) {
+    // Venue volume cap: at most 10% of the last minute's traded
+    // volume (or touch size). The refusal carries max_qty; retry
+    // once just under it instead of losing the slice entirely.
+    const m = e.message.match(/"max_qty":"([0-9.]+)"/);
+    if (retry && m && Number(m[1]) > 0 && Number(m[1]) < Number(qty)) {
+      log({ event: 'volume_cap_retry', symbol, side, from_qty: qty, max_qty: m[1] });
+      return placeOrder({ symbol, side, qty: fmtQty(Number(m[1]) * 0.95) }, false);
+    }
+    throw e;
+  }
   const o = body.order || body;
   log({ event: 'order', client_order_id: clientOrderId, symbol, side, qty,
         status: o.status, filled_qty: o.filled_qty, avg_price: o.avg_fill_price || o.price });
