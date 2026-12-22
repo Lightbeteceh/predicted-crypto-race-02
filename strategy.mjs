@@ -32,7 +32,7 @@ export const CONFIG = {
   lookbackHours: 12,
   momentumNames: 3,
   reversionNames: 3,
-  grossExposure: 1.5, // fraction of equity; venue buying power is 2x
+  grossExposure: 1.0, // fraction of equity; venue crypto is cash-only (verified live: insufficient_buying_power at 1.5x despite 2x displayed buying power)
   rebalanceHours: 0.5, // top-up cadence: fills are volume-capped, deployment is gradual
   minTradeUsd: 400, // ignore dust rebalances (fees/spread)
   // Risk brake, checked every few minutes by the runner:

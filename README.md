@@ -11,7 +11,7 @@ MPPM(gamma = 10) over two UTC calendar-day splits.
 The bot starts on the second split day, so the first split is a
 zero-return cash day and the score is a monotone function of one
 day's return. The book is therefore built as a one-day tournament
-portfolio: 1.5x gross across two long sleeves over the liquid
+portfolio: 1.0x gross (venue crypto is cash-only, verified live) across two long sleeves over the liquid
 universe, ranked by volatility-normalised 12h return — a momentum
 sleeve (strongest names) and a mean-reversion sleeve (most oversold
 names) — rebalanced every 30 minutes (fills are volume-capped, so deployment is gradual), with an intraday risk brake that
